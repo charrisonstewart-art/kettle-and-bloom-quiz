@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kettle &amp; Bloom: Find Your Tea</title>
+<style>
+  :root {
+    --bg: #F2EEFB;
+    --card: #FFFFFF;
+    --ink: #2A1B3D;
+    --muted: #6B5F7C;
+    --line: #D9D0EC;
+    --accent: #FFB627;
+    --accent-ink: #2A1B3D;
+    --leaf: #2F9E6E;
+    --error: #B3261E;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1B1226;
+      --card: #2A1B3D;
+      --ink: #F5F0FF;
+      --muted: #B8AACF;
+      --line: #433158;
+      --leaf: #5FD4A0;
+      --error: #FF9C94;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1B1226;
+    --card: #2A1B3D;
+    --ink: #F5F0FF;
+    --muted: #B8AACF;
+    --line: #433158;
+    --leaf: #5FD4A0;
+    --error: #FF9C94;
+  }
+  , ::before, *::after { box-sizing: inherit; }
+  html { height: 100%; scroll-padding-top: env(safe-area-inset-top, 0px); }
+  body {
+    margin: 0;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 16px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: ui-rounded, "SF Pro Rounded", "Avenir Next", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  main {
+    width: 100%;
+    max-width: 480px;
+    margin: auto;
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 28px;
+    padding: 28px 22px;
+  }
+  .screen[hidden] { display: none; }
+  h1, h2, h3, p { margin: 0; }
+  h1 {
+    font-size: clamp(2.3rem, 11vw, 3.2rem);
+    line-height: 1.02;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  h2 { font-size: 1.45rem; line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; }
+  h1:focus, h2:focus { outline: none; }
+  .hook { margin-top: 14px; font-size: 1.15rem; color: var(--muted); max-width: 30ch; }
+  .cup { display: block; width: 150px; height: auto; margin: 0 0 18px; color: var(--ink); }
+  .steam path {
+    fill: none;
+    stroke: var(--leaf);
+    stroke-width: 5;
+    stroke-linecap: round;
+    animation: rise 2.6s ease-in-out infinite;
+  }
+  .steam path:nth-child(2) { animation-delay: 0.5s; }
+  .steam path:nth-child(3) { animation-delay: 1s; }
+  @keyframes rise {
+    0%   { opacity: 0; transform: translateY(10px); }
+    40%  { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-12px); }
+  }
+  .btn {
+    display: block;
+    width: 100%;
+    min-height: 54px;
+    margin-top: 24px;
+    padding: 12px 20px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font: inherit;
+    font-weight: 800;
+    font-size: 1.1rem;
+    cursor: pointer;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn.ghost {
+    background: transparent;
+    color: var(--ink);
+    border: 2px solid var(--line);
+    margin-top: 12px;
+  }
+  .btn:focus-visible, .answer:focus-visible, input:focus-visible {
+    outline: 3px solid var(--leaf);
+    outline-offset: 2px;
+  }
+  .progress-wrap { margin-bottom: 22px; }
+  .progress-label { font-size: 0.95rem; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+  .bar { height: 12px; border-radius: 999px; background: var(--line); overflow: hidden; }
+  .fill { height: 100%; width: 0; border-radius: 999px; background: var(--leaf); transition: width 0.3s ease; }
+  .answers { display: grid; gap: 12px; margin-top: 20px; }
+  .answer {
+    width: 100%;
+    min-height: 54px;
+    padding: 12px 16px;
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .answer:hover { border-color: var(--leaf); }
+  .answer.picked { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+  .badge { font-size: 3.2rem; line-height: 1; margin-bottom: 10px; }
+  .result-text { margin-top: 12px; }
+  .pick {
+    margin-top: 20px;
+    padding: 16px;
+    border-radius: 18px;
+    border: 2px solid var(--leaf);
+  }
+  .pick small { display: block; color: var(--muted); font-weight: 600; }
+  .pick strong { display: block; font-size: 1.35rem; margin-top: 2px; }
+  .pick span { color: var(--muted); }
+  .offer { margin-top: 24px; padding-top: 22px; border-top: 2px solid var(--line); }
+  .field {
+    width: 100%;
+    min-height: 54px;
+    margin-top: 14px;
+    padding: 12px 16px;
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+  }
+  .field::placeholder { color: var(--muted); }
+  .error { margin-top: 8px; color: var(--error); font-weight: 600; min-height: 1.5em; }
+  .thanks { margin-top: 14px; color: var(--leaf); font-weight: 700; }
+  .demo { text-align: center; margin: 18px 0 0; font-size: 0.9rem; color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) {
+    .steam path { animation: none; opacity: 1; }
+    .fill { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <section class="screen" id="start">
+    <svg class="cup" viewBox="0 0 160 130" role="img" aria-label="Steaming teacup">
+      <g class="steam">
+        <path d="M55 48 C45 38, 65 30, 55 18"/>
+        <path d="M80 48 C70 38, 90 30, 80 14"/>
+        <path d="M105 48 C95 38, 115 30, 105 18"/>
+      </g>
+      <path d="M28 62 H132 V84 C132 106 114 120 80 120 C46 120 28 106 28 84 Z" fill="var(--accent)"/>
+      <path d="M132 70 H142 C152 70 152 96 138 96 H129" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round"/>
+      <rect x="22" y="58" width="116" height="8" rx="4" fill="var(--ink)"/>
+    </svg>
+    <h1>Kettle &amp; Bloom</h1>
+    <p class="hook">Five quick questions to find the tea that fits your day.</p>
+    <button class="btn" id="startBtn" type="button">Start the quiz</button>
+  </section>
+  <section class="screen" id="quiz" hidden>
+    <div class="progress-wrap">
+      <div class="progress-label" id="progressLabel">Question 1 of 5</div>
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" id="bar">
+        <div class="fill" id="fill"></div>
+      </div>
+    </div>
+    <h2 id="question" tabindex="-1"></h2>
+    <div class="answers" id="answers"></div>
+  </section>
+  <section class="screen" id="result" hidden>
+    <div class="badge" id="badge" aria-hidden="true"></div>
+    <h2 id="resultName" tabindex="-1"></h2>
+    <p class="result-text" id="resultText"></p>
+    <div class="pick">
+      <small>Your tea</small>
+      <strong id="productName"></strong>
+      <span id="productNote"></span>
+    </div>
+    <div class="offer" id="offer">
+      <h3>Get 10% off your first order.</h3>
+      <input class="field" id="email" type="text" inputmode="email" autocomplete="off" placeholder="you@example.com" aria-label="Email address">
+      <div class="error" id="error" role="alert"></div>
+      <button class="btn" id="claimBtn" type="button" style="margin-top:8px">Get my 10% off</button>
+      <p class="thanks" id="thanks" hidden>Thank you! In a real launch, your 10% code would arrive here.</p>
+    </div>
+    <button class="btn ghost" id="retakeBtn" type="button">Retake the quiz</button>
+  </section>
+</main>
+<p class="demo">Class demo. Nothing you type is sent or saved.</p>
+<script>
+(function () {
+  var products = [
+    { name: "Sunrise Spark", note: "Bold spiced black tea", emoji: "🌅" },
+    { name: "Calm Cloud", note: "Chamomile and lavender", emoji: "☁️" },
+    { name: "Focus Fern", note: "Green tea with fresh mint", emoji: "🌿" },
+    { name: "Cozy Ember", note: "Cinnamon rooibos", emoji: "🔥" }
+  ];
+  var results = [
+    {
+      name: "The Sunrise Sprinter",
+      text: "You’re always three steps ahead and ten minutes behind, and you wouldn’t change a thing. Your tea needs to be bold enough to keep up with your plans."
+    },
+    {
+      name: "The Cloud Floater",
+      text: "You know the best ideas show up when you slow down. Your tea should help the day go soft around the edges."
+    },
+    {
+      name: "The Fern Focuser",
+      text: "You like a clear head, a tidy list and a goal you can actually finish. Your tea should be as fresh and sharp as your thinking."
+    },
+    {
+      name: "The Ember Snuggler",
+      text: "You turn any room into the coziest spot in the building. Your tea should feel like a warm blanket in a mug."
+    }
+  ];
+  // Each answer is [text, product index]
+  var questions = [
+    { q: "It’s 7 a.m. What does your morning look like?", a: [
+      ["Out the door in ten minutes, already running late", 0],
+      ["Slow and quiet, no screens yet", 1],
+      ["Planner open, three goals set", 2],
+      ["Wrapped in a blanket and not moving", 3]
+    ]},
+    { q: "Pick a Saturday plan.", a: [
+      ["A spontaneous day trip with friends", 0],
+      ["A long bath and a longer nap", 1],
+      ["Finally finishing that project", 2],
+      ["A movie marathon with snacks", 3]
+    ]},
+    { q: "Which sound is closest to your happy place?", a: [
+      ["A festival crowd singing along", 0],
+      ["Ocean waves rolling in", 1],
+      ["The quiet hum of a library", 2],
+      ["A crackling fireplace", 3]
+    ]},
+    { q: "What do you want from your next cup?", a: [
+      ["A jolt of energy", 0],
+      ["A chance to unwind", 1],
+      ["A clear head", 2],
+      ["A warm hug", 3]
+    ]},
+    { q: "Choose a color mood.", a: [
+      ["Sunny yellow", 0],
+      ["Misty blue", 1],
+      ["Fresh green", 2],
+      ["Deep amber", 3]
+    ]}
+  ];
+  var current = 0;
+  var scores = [0, 0, 0, 0];
+  var locked = false;
+  function $(id) { return document.getElementById(id); }
+  function show(id) {
+    ["start", "quiz", "result"].forEach(function (s) {
+      $(s).hidden = (s !== id);
+    });
+  }
+  function renderQuestion() {
+    var item = questions[current];
+    $("progressLabel").textContent = "Question " + (current + 1) + " of " + questions.length;
+    $("bar").setAttribute("aria-valuenow", String(current));
+    $("fill").style.width = (current / questions.length * 100) + "%";
+    $("question").textContent = item.q;
+    var box = $("answers");
+    box.innerHTML = "";
+    item.a.forEach(function (ans) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "answer";
+      b.textContent = ans[0];
+      b.addEventListener("click", function () { choose(b, ans[1]); });
+      box.appendChild(b);
+    });
+    locked = false;
+  }
+  function choose(button, productIndex) {
+    if (locked) return;
+    locked = true;
+    button.classList.add("picked");
+    scores[productIndex] += 1;
+    setTimeout(function () {
+      current += 1;
+      if (current < questions.length) {
+        renderQuestion();
+        $("question").focus();
+      } else {
+        $("fill").style.width = "100%";
+        $("bar").setAttribute("aria-valuenow", String(questions.length));
+        finish();
+      }
+    }, 220);
+  }
+  function finish() {
+    var best = 0;
+    for (var i = 1; i < scores.length; i++) {
+      if (scores[i] > scores[best]) best = i; // strict: ties keep the first product
+    }
+    $("badge").textContent = products[best].emoji;
+    $("resultName").textContent = results[best].name;
+    $("resultText").textContent = results[best].text;
+    $("productName").textContent = products[best].name;
+    $("productNote").textContent = products[best].note;
+    $("email").value = "";
+    $("error").textContent = "";
+    $("thanks").hidden = true;
+    $("claimBtn").hidden = false;
+    $("email").hidden = false;
+    show("result");
+    $("resultName").focus();
+  }
+  function claim() {
+    var value = $("email").value.trim();
+    var looksOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+    if (!looksOk) {
+      $("error").textContent = "Enter an email like name@example.com.";
+      return;
+    }
+    $("error").textContent = "";
+    $("email").value = "";
+    $("email").hidden = true;
+    $("claimBtn").hidden = true;
+    $("thanks").hidden = false;
+  }
+  function restart() {
+    current = 0;
+    scores = [0, 0, 0, 0];
+    show("start");
+    window.scrollTo(0, 0);
+  }
+  $("startBtn").addEventListener("click", function () {
+    current = 0;
+    scores = [0, 0, 0, 0];
+    show("quiz");
+    renderQuestion();
+    $("question").focus();
+  });
+  $("claimBtn").addEventListener("click", claim);
+  $("email").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); claim(); }
+  });
+  $("retakeBtn").addEventListener("click", restart);
+})();
+</script>
+</body>
+</html>
